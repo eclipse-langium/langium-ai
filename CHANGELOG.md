@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## v0.5.2 langium-ai
+*Dec 4th, 2026*
+
+Patch release to resolve npm audit vulnerabilities.
+
+- Bumped `glob` from v13 to v14 to pick up the patched `minimatch` v11
+- Updated `rimraf` and `zod` to their latest patched versions
+
 ## v1.0.0 agent skills
 *Oct 30th, 2026*
 
