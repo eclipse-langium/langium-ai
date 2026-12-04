@@ -40,10 +40,14 @@
         "@yeoman/adapter": "^4.0.2",
         "knip": "^6.0.0",
         "oxlint": "^1.74.0",
-        "rimraf": "^6.0.1",
+        "rimraf": "^6.1.4",
         "typescript": "^5.9.3",
         "vitest": "^4.1.0",
         "yeoman-environment": "^6.1.0",
         "yeoman-test": "^11.6.0"
+    },
+    "overrides": {
+        "glob": "^14.0.7",
+        "minimatch": "^11.0.10"
     }
 }
