@@ -1,24 +1,24 @@
-import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import { resolveEvalFiles } from '../../src/commands/evaluate.js';
+import { evaluateCommand, resolveEvalFiles } from '../../src/commands/evaluate.js';
+
+let tempDir: string;
+let originalCwd: string;
+
+beforeEach(async () => {
+    originalCwd = process.cwd();
+    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'lai-evaluate-'));
+    process.chdir(tempDir);
+});
+
+afterEach(async () => {
+    process.chdir(originalCwd);
+    await fs.rm(tempDir, { recursive: true, force: true });
+});
 
 describe('resolveEvalFiles', () => {
-    let tempDir: string;
-    let originalCwd: string;
-
-    beforeEach(async () => {
-        originalCwd = process.cwd();
-        tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'lai-evaluate-resolve-'));
-        process.chdir(tempDir);
-    });
-
-    afterEach(async () => {
-        process.chdir(originalCwd);
-        await fs.rm(tempDir, { recursive: true, force: true });
-    });
-
     it('falls back to the default directory when no args are provided', async () => {
         const defaultDir = path.join(tempDir, 'evals');
         await fs.mkdir(defaultDir, { recursive: true });
@@ -118,5 +118,57 @@ describe('resolveEvalFiles', () => {
         const missingDefault = path.join(tempDir, 'evals');
 
         await expect(resolveEvalFiles([], missingDefault)).rejects.toThrow();
+    });
+});
+
+describe('evaluateCommand', () => {
+    let originalExitCode: typeof process.exitCode;
+    let consoleLogSpy: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(async () => {
+        originalExitCode = process.exitCode;
+        process.exitCode = 0;
+        consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+        // Keep Langium version detection from picking up a parent project.
+        await fs.writeFile('package.json', '{}');
+        await fs.writeFile(
+            'lai.config.jsonc',
+            JSON.stringify({ sysprompt: { path: 'prompt.md' }, evaluations: { directory: 'evals' } }),
+        );
+    });
+
+    afterEach(() => {
+        consoleLogSpy.mockRestore();
+        process.exitCode = originalExitCode;
+    });
+
+    it('fails when the system prompt is missing', async () => {
+        await fs.mkdir('evals');
+        await fs.writeFile('evals/example.eval.ts', '');
+
+        await evaluateCommand([], {});
+
+        expect(process.exitCode).toBe(1);
+        expect(consoleLogSpy.mock.calls.flat().join(' ')).toContain('System prompt not found');
+    });
+
+    it('fails when the default evaluation directory is missing', async () => {
+        await fs.writeFile('prompt.md', 'Test prompt');
+
+        await evaluateCommand([], {});
+
+        expect(process.exitCode).toBe(1);
+        expect(consoleLogSpy.mock.calls.flat().join(' ')).toContain('Evaluation directory not found');
+    });
+
+    it('fails when the evaluation directory contains no eval files', async () => {
+        await fs.writeFile('prompt.md', 'Test prompt');
+        await fs.mkdir('evals');
+
+        await evaluateCommand([], {});
+
+        expect(process.exitCode).toBe(1);
+        expect(consoleLogSpy.mock.calls.flat().join(' ')).toContain('No .eval.ts files found');
     });
 });

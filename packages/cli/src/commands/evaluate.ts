@@ -234,6 +234,7 @@ export async function evaluateCommand(paths: string[], options: EvaluateOptions)
             ? `File not found: ${syspromptPath}`
             : 'System prompt not found. Run `lai gen sysprompt` first.';
         error(hint);
+        process.exitCode = 1;
         return;
     }
     const systemPrompt = await readFile(syspromptPath, 'utf-8');
@@ -244,6 +245,7 @@ export async function evaluateCommand(paths: string[], options: EvaluateOptions)
     if (positionalArgs.length === 0 && !(await pathExists(defaultDir))) {
         error(`Evaluation directory not found: ${defaultDir}`);
         info('Run `lai init` to set up evaluations.');
+        process.exitCode = 1;
         return;
     }
 
@@ -257,6 +259,7 @@ export async function evaluateCommand(paths: string[], options: EvaluateOptions)
     if (evalFiles.length === 0) {
         error('No .eval.ts files found.');
         info('Add evaluation files with .eval.ts extension.');
+        process.exitCode = 1;
         return;
     }
 
